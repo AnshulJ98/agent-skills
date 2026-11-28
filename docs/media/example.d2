@@ -1,0 +1,21 @@
+...@"../../d2-diagrams/styles/slate"
+direction: right
+vars: {
+  d2-legend: {
+    target: "target: planned, not built" {class: target}
+    external: "external: outside the platform" {class: external}
+    focus: "focus: subject of this diagram" {class: focus}
+    focus -> target: "planned: future call" {class: planned}
+  }
+}
+client: Client {shape: person}
+platform: Order platform {
+  api: Order API {class: focus}
+  db: Orders {shape: cylinder}
+  notify: Notifications {class: target}
+  api -> db: read / write
+  api -> notify: order placed {class: planned}
+}
+provider: Email provider {class: external}
+client -> platform.api: HTTPS
+platform.notify -> provider: send {class: planned}

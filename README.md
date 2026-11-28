@@ -14,6 +14,38 @@ assets it needs.
 | [map](map/SKILL.md) | Prints a digest of a TypeScript, JavaScript or Python module before work starts in it: reading order, fan-in, exported signatures |
 | [testing-patterns](testing-patterns/SKILL.md) | Picks how to test code by its kind: functional core and imperative shell, seams, characterization tests |
 
+## d2-diagrams
+
+The skill gives the agent D2 syntax, architecture patterns and shared light and
+dark styles. The output is an editable `.d2` source and a PNG diagram with
+nested containers and a class vocabulary.
+
+```sh
+d2 --layout elk docs/media/example.d2 docs/media/d2-light.png
+```
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/media/d2-dark.png">
+  <img src="docs/media/d2-light.png" alt="Order platform diagram with planned notifications, an external email provider and a class legend" width="1000">
+</picture>
+
+## html-docs-microsite
+
+The skill tells the agent how to structure Markdown and use the bundled builder.
+The output is one self-contained HTML file with navigation, search, D2 diagrams
+and embedded images. The screenshot shows the example's Build pipeline page.
+
+```sh
+uv run html-docs-microsite/scripts/build.py html-docs-microsite/example /tmp/agent-skills-media/example.html
+```
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/media/microsite-dark.png">
+  <img src="docs/media/microsite-light.png" alt="Build pipeline page with sidebar navigation, a D2 diagram and build steps" width="1000">
+</picture>
+
+[Regenerate the screenshots](docs/media/README.md).
+
 ## Install
 
 ```sh
@@ -34,7 +66,7 @@ uv run html-docs-microsite/tests/test_build.py   # needs uv and the d2 CLI
 ## Notes
 
 - `kitty-orchestrate` depends on the kitty and zmx scripts in my
-  [dotfiles](https://github.com/AnshulJ98/dotfiles) (`config/kitty`). Outside
+  [kitty-workspaces](https://github.com/AnshulJ98/kitty-workspaces) (`config/kitty`). Outside
   that setup it is an example, not a drop-in.
 - `.gitignore` names `docx`, `pdf`, `pptx`, `xlsx` and `skill-creator`. Those
   are Anthropic's skills ([anthropics/skills](https://github.com/anthropics/skills),

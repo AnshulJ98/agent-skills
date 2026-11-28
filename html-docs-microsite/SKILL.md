@@ -11,10 +11,10 @@ Keep content in Markdown. Run the bundled builder to produce one HTML file; do n
 
 Requires Python 3.11+ and `uv`. Python dependencies are pinned in the script header and installed by `uv run`. D2 blocks require the `d2` CLI; styles are bundled in `assets/d2-styles/`. Optional `cwebp` compresses large PNG/JPEG images; without it the originals are embedded.
 
-The master styles live in `agents/skills/d2-diagrams/styles/`. After editing the master, copy the files from the dotfiles repository root:
+The master styles live in `d2-diagrams/styles/`. After editing the master, copy the files from this repository's root:
 
 ```sh
-cp agents/skills/d2-diagrams/styles/*.d2 agents/skills/html-docs-microsite/assets/d2-styles/
+cp d2-diagrams/styles/*.d2 html-docs-microsite/assets/d2-styles/
 ```
 
 A test fails when the bundled styles differ from the master (and skips when the master is absent).
