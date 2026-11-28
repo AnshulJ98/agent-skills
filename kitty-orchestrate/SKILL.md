@@ -5,8 +5,8 @@ description: Drive the Mac's kitty workspaces and the pi sessions running in the
 
 # Kitty Orchestrate
 
-Mac only. Checked against kitty 0.50.0 and the dotfiles `config/kitty/bin` of
-11-28; `zws create` and the user vars below are internals of that code.
+Mac only. Checked against kitty 0.50.0 and the kitty-workspaces
+`config/kitty/bin` of 11-28; `zws create` and the user vars below are internals of that code.
 
 ## Model
 
