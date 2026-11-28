@@ -1,0 +1,42 @@
+# agent-skills
+
+The skills I use with coding agents. Each folder is one skill: a `SKILL.md`
+that the agent loads when a task matches its description, plus the scripts and
+assets it needs.
+
+| Skill | What it does |
+|---|---|
+| [d2-diagrams](d2-diagrams/SKILL.md) | D2 syntax reference and styles for backend, service and AWS CDK architecture diagrams |
+| [decisions](decisions/SKILL.md) | Analyzes a technical choice with Goal-Options-Plan and records it as an ADR |
+| [git-patterns](git-patterns/SKILL.md) | Bisect, worktrees, autosquash fixups, reflog recovery and merge-conflict strategy |
+| [html-docs-microsite](html-docs-microsite/SKILL.md) | Builds one self-contained HTML site from Markdown, with navigation, search, D2 diagrams and embedded images |
+| [kitty-orchestrate](kitty-orchestrate/SKILL.md) | Drives kitty workspaces and the agent sessions running in them |
+| [map](map/SKILL.md) | Prints a digest of a TypeScript, JavaScript or Python module before work starts in it: reading order, fan-in, exported signatures |
+| [testing-patterns](testing-patterns/SKILL.md) | Picks how to test code by its kind: functional core and imperative shell, seams, characterization tests |
+
+## Install
+
+```sh
+git clone https://github.com/AnshulJ98/agent-skills ~/Dev/agent-skills
+ln -s ~/Dev/agent-skills ~/.agents/skills
+```
+
+To use a single skill, link or copy only its folder into your agent's skills
+directory.
+
+## Tests
+
+```sh
+node --test map/tests/*.test.mjs
+uv run html-docs-microsite/tests/test_build.py   # needs uv and the d2 CLI
+```
+
+## Notes
+
+- `kitty-orchestrate` depends on the kitty and zmx scripts in my
+  [dotfiles](https://github.com/AnshulJ98/dotfiles) (`config/kitty`). Outside
+  that setup it is an example, not a drop-in.
+- `.gitignore` names `docx`, `pdf`, `pptx`, `xlsx` and `skill-creator`. Those
+  are Anthropic's skills ([anthropics/skills](https://github.com/anthropics/skills),
+  Apache 2.0). My dotfiles link them into this folder; they are not part of
+  this repo.

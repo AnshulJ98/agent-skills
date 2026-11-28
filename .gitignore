@@ -1,0 +1,12 @@
+.DS_Store
+__pycache__/
+node_modules/
+.venv/
+
+# Anthropic's skills (Apache 2.0) are not part of this repo. My dotfiles install.sh
+# fetches them from github.com/anthropics/skills and links them into this folder.
+/pptx
+/docx
+/xlsx
+/pdf
+/skill-creator
