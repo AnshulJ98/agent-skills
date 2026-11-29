@@ -55,7 +55,7 @@ The command-line theme wins. `brand` is up to 4 characters in an accent square b
 4. Link to other source files using relative Markdown paths, for example
    `[Services](../01-architecture/01-services.md#request-flow)`.
    Heading fragments are lowercase, punctuation removed, spaces replaced by hyphens. Duplicate headings append `-1`, `-2`.
-   Local `.html` links target other built sites: resolve from the output HTML's folder, keep the link unchanged, and fail if missing.
+   Local `.html` links target other built sites: resolve from the Markdown file's folder, rewrite relative to the output HTML's folder with forward slashes, preserve query and fragment, and fail if missing.
    Other non-Markdown file links stay unchanged with the existing relative-link warning; missing files do not fail the build.
 5. Keep images beside the source and use relative paths. A standalone image becomes a figure; its Markdown title becomes the caption.
 6. Use GFM tables, task lists, alerts (`> [!NOTE]`), strikethrough and footnotes. YAML front matter is hidden, not used as metadata.
