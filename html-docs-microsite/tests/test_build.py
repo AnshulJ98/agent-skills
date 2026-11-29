@@ -1040,11 +1040,48 @@ class BuildTest(unittest.TestCase):
         self.assertIn("tutorial/00-index.md", str(failure.exception))
         self.assertFalse(self.out.exists())
 
-    def test_html_site_link_resolves_from_output_folder(self) -> None:
+    def test_html_site_links_rewrite_from_page_to_output_folder(self) -> None:
+        cases = [
+            (
+                "docs",
+                "docs/index.html",
+                "labs/README.md",
+                "observability/index.html",
+                "labs/observability/index.html",
+            ),
+            (
+                "docs",
+                "docs/index.html",
+                "README.md",
+                "child/index.html",
+                "child/index.html",
+            ),
+            (
+                "docs/src",
+                "docs/site.html",
+                "README.md",
+                "child/index.html",
+                "src/child/index.html",
+            ),
+        ]
+        for i, (src, out, page, href, expected) in enumerate(cases):
+            for markup in ("[Child]({})", '<a href="{}">Child</a>'):
+                with self.subTest(src=src, out=out, page=page, markup=markup):
+                    self.src = self.root / str(i) / src
+                    self.out = self.root / str(i) / out
+                    self.source(page, "# Parent\n\n" + markup.format(href))
+                    target = self.src / Path(page).parent / href
+                    target.parent.mkdir(parents=True, exist_ok=True)
+                    target.write_text("<h1>Child</h1>", encoding="utf-8")
+                    code, html, errors = self.render()
+                    self.assertEqual((code, errors), (0, ""))
+                    self.assertIn(f'<a href="{expected}">Child</a>', html)
+
+    def test_html_site_link_resolves_from_page_folder(self) -> None:
         child_src = self.root / "child"
         child_src.mkdir()
         (child_src / "README.md").write_text("# Child", encoding="utf-8")
-        child_out = self.out.parent / "child site.html"
+        child_out = self.src / "tutorial" / "child site.html"
         with contextlib.redirect_stdout(io.StringIO()):
             code = builder.build(child_src, child_out, None, builder.DEFAULT_STYLES)
         self.assertEqual(code, 0)
@@ -1052,13 +1089,16 @@ class BuildTest(unittest.TestCase):
         self.source("tutorial/01-x.md", f"# Tutorial\n[Child]({href})")
         code, html, errors = self.render()
         self.assertEqual((code, errors), (0, ""))
-        self.assertIn(f'<a href="{href}">Child</a>', html)
+        self.assertIn(f'<a href="../docs/tutorial/{href}">Child</a>', html)
         child_out.unlink()
-        self.source("tutorial/child site.html", "Not in the output folder")
+        (self.out.parent / "child site.html").write_text(
+            "Not beside the Markdown page", encoding="utf-8"
+        )
         code, _, errors = self.render()
         self.assertEqual(code, 1)
         self.assertIn(href, errors)
         self.assertIn(str(child_out.resolve()), errors)
+        self.assertIn("tutorial/01-x.md", errors)
         self.assertEqual(self.out.read_text("utf-8"), html)
 
     def test_http_html_links_remain_external(self) -> None:

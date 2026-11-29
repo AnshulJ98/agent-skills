@@ -23,7 +23,7 @@ from collections import Counter
 from dataclasses import dataclass, field
 from html import escape, unescape
 from pathlib import Path
-from urllib.parse import unquote, urlsplit
+from urllib.parse import quote, unquote, urlsplit
 
 from markdown_it import MarkdownIt
 from markdown_it.token import Token
@@ -602,12 +602,13 @@ class Site:
         if url.scheme.lower() not in {"http", "https"} and url.path.lower().endswith(
             ".html"
         ):
-            path = (self.out.parent / unquote(url.path)).resolve()
+            path = (page.file.parent / unquote(url.path)).resolve()
             if not path.is_file():
                 self.problems.append(
                     f"{page.file.relative_to(self.src)}: link {href} points at a built site that does not exist: {path}"
                 )
-            return href
+            relative = Path(os.path.relpath(path, self.out.parent.resolve())).as_posix()
+            return url._replace(path=quote(relative)).geturl()
         self._warn_link(href, page)
         if href.startswith("#"):
             target = f"{page.id}--{slugify(unquote(href[1:]))}"
