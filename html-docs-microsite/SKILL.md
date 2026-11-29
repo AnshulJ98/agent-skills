@@ -43,6 +43,13 @@ footer = "Internal reference"
 
 The command-line theme wins. `brand` is up to 4 characters in an accent square before the title; it defaults to the title's initials (up to three, small words skipped), and `brand = ""` hides it; `footer` is escaped plain text at the sidebar bottom (after long navigation). Put the HTML outside the source folder.
 
+## Build every site in a repo
+
+From the repo root, list `<source-folder> <output-file>` pairs in `sites.txt`, one per line, both relative to that root.
+Put children before sites that link to them. Blank lines and `#` comments are skipped; paths with spaces are unsupported.
+Run `<skill>/scripts/sites.sh` to build all sites.
+Run `<skill>/scripts/sites.sh --check` to report stale outputs without replacing them (exit 1 if stale).
+
 ## Author the source
 
 1. Read the existing documents before changing them. Preserve facts, filenames and hierarchy; do not fill gaps with invented architecture.
