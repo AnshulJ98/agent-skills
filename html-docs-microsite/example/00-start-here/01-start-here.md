@@ -16,9 +16,9 @@ This document was written as four Markdown files in two folders. One command tur
 
 | Source | Becomes |
 | --- | --- |
-| `00-start-here/` folder name | Sidebar group "00 · Start here" |
-| `01-build-pipeline.md` file name | Page order and the address `#architecture/build-pipeline` |
-| First `#` heading | Page title in the sidebar |
+| `00-start-here/` folder name | Sidebar group "00 Start here" |
+| `01-build-pipeline.md` file name | Sidebar label "01 Build pipeline", page order and the address `#architecture-build-pipeline` |
+| First `#` heading | Page heading, search title and previous/next link |
 | `##` and `###` headings | "On this page" list and search sections |
 | `doc.toml` (optional) | Title, subtitle and theme[^theme] |
 

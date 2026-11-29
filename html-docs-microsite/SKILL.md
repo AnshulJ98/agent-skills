@@ -94,7 +94,7 @@ Use fenced `d2` blocks. Known language fences such as `python` and `typescript` 
 
 Use `target` for planned components, `external` for outside services, `focus` for the subject, `exception` for exceptional edges. Name tint meanings in a legend. Keep the diagram source, not a screenshot of it.
 
-The bundled design uses warm neutrals, pastel accents, restrained rules and system fonts. Select a theme instead of restyling each document. Do not add CDN fonts, scripts, stylesheets, remote images or embedded frames: the output must work without a network.
+The bundled design uses warm neutrals, pastel accents, restrained rules and system fonts. Dark mode, for pages and D2 diagrams, uses GitHub's dark default colours (`@primer/primitives` 11.10.0). Select a theme instead of restyling each document. Do not add CDN fonts, scripts, stylesheets, remote images or embedded frames: the output must work without a network.
 
 ## Reading and navigation
 

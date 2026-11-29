@@ -956,6 +956,25 @@ class BuildTest(unittest.TestCase):
         for contrast in result:
             self.assertGreaterEqual(contrast, 4.5)
 
+    def test_code_block_panel_in_both_modes(self) -> None:
+        # Pygments' github-dark background equals the dark page, so a dark block needs --subtle.
+        self.source("start.md", "# Start\n\n```python\nx = 1\n```")
+        _, html, _ = self.render()
+        result = self.browser(
+            html,
+            """
+            const pre=document.querySelector("pre.highlight"), probe=document.createElement("div");
+            probe.style.background="var(--subtle)"; document.body.append(probe);
+            const bg=el=>getComputedStyle(el).backgroundColor, out={light: bg(pre)};
+            document.documentElement.dataset.mode="dark";
+            out.dark=bg(pre); out.subtle=bg(probe); out.page=getComputedStyle(document.documentElement).backgroundColor;
+            t.textContent=JSON.stringify(out);
+            """,
+        )
+        self.assertEqual(result["light"], "rgb(240, 240, 240)")
+        self.assertEqual(result["dark"], result["subtle"])
+        self.assertNotEqual(result["dark"], result["page"])
+
     def test_source_walk_skips_non_doc_folders_at_any_depth(self) -> None:
         self.source("start.md", "# Start")
         ignored = [

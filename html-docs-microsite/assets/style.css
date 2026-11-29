@@ -27,24 +27,25 @@
   --top: 3.25rem;
   --measure: 44rem;
 }
+/* Dark follows GitHub's dark default (@primer/primitives 11.10.0, themes/dark.css). */
 :root[data-mode="dark"] {
   color-scheme: dark;
-  --stage: #191918;
-  --bg: #191918;
-  --subtle: #222221;
-  --fg: #eeeeec;
-  --muted: #b5b3ad;
-  --line: #31312e;
-  --line-strong: #494844;
-  --hover: #eeeeec14;
-  --mark: #ffc53d4d;
-  --accent: #9dbdf2;
-  --accent-soft: #212b3d;
-  --note: #70b8ff;
-  --tip: #3dd6a3;
-  --important: #baa7ff;
-  --warning: #f5c542;
-  --caution: #ff977d;
+  --stage: #0d1117;
+  --bg: #0d1117;
+  --subtle: #151b23;
+  --fg: #f0f6fc;
+  --muted: #9198a1;
+  --line: #3d444db3;
+  --line-strong: #3d444d;
+  --hover: #656c7633;
+  --mark: #bb80094d;
+  --accent: #4493f8;
+  --accent-soft: #388bfd1a;
+  --note: #4493f8;
+  --tip: #3fb950;
+  --important: #ab7df8;
+  --warning: #d29922;
+  --caution: #f85149;
 }
 :root[data-theme="indigo"] {
   --accent: #3340a0;
@@ -478,6 +479,11 @@ pre {
   padding: 1rem 1.25rem;
   overflow-x: auto;
   font-size: 0.9375rem;
+}
+/* Pygments' github-dark rules set the page colour (#0d1117) as the block background; GitHub draws blocks on
+   --subtle. pre.highlight outranks the generated .highlight rule wherever it lands. */
+:root[data-mode="dark"] pre.highlight {
+  background: var(--subtle);
 }
 pre code {
   background: none;
