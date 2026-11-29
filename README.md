@@ -72,3 +72,7 @@ uv run html-docs-microsite/tests/test_build.py   # needs uv and the d2 CLI
   are Anthropic's skills ([anthropics/skills](https://github.com/anthropics/skills),
   Apache 2.0). My dotfiles link them into this folder; they are not part of
   this repo.
+
+## License
+
+MIT, see [LICENSE](LICENSE).
