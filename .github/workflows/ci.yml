@@ -1,0 +1,28 @@
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  check:
+    # macOS on Apple silicon: the browser tests look for Playwright's
+    # mac-arm64 headless shell and skip without it.
+    runs-on: macos-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 26
+      - uses: astral-sh/setup-uv@v10
+      - name: Install d2, ast-grep and headless Chromium
+        run: |
+          curl -fsSL https://d2lang.com/install.sh | sh -s -- --version v0.9.0 --method standalone --prefix "$HOME/.local"
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+          npm install --global @ast-grep/cli@0.51.2
+          npx --yes playwright@1.65.1 install chromium-headless-shell
+          # Fail here rather than let 35 browser tests skip.
+          ls "$HOME"/Library/Caches/ms-playwright/chromium_headless_shell-*/chrome-headless-shell-mac-arm64/chrome-headless-shell
+      - run: ./check.sh
