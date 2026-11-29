@@ -956,6 +956,122 @@ class BuildTest(unittest.TestCase):
         for contrast in result:
             self.assertGreaterEqual(contrast, 4.5)
 
+    def test_source_walk_skips_non_doc_folders_at_any_depth(self) -> None:
+        self.source("start.md", "# Start")
+        ignored = [
+            ".venv/x/LICENSE.md",
+            "node_modules/y/README.md",
+            ".sealed/answer.md",
+            "__pycache__/notes.md",
+            "nested/.venv/x/LICENSE.md",
+            "nested/node_modules/y/README.md",
+            "nested/.sealed/answer.md",
+            "nested/__pycache__/notes.md",
+        ]
+        for name in ignored:
+            self.source(name, "Ignored document without an H1")
+        self.source("nested/keep.md", "# Included document")
+        code, html, errors = self.render()
+        self.assertEqual((code, errors), (0, ""))
+        self.assertEqual(
+            re.findall(r'class="page" id="([^"]+)"', html),
+            ["nested-keep", "start"],
+        )
+        self.assertNotIn("Ignored document", html)
+        for name in ignored:
+            self.assertNotIn(name, html)
+
+    def test_config_excludes_folder_paths_from_source_root(self) -> None:
+        self.source("doc.toml", 'exclude = ["generated", "tutorial/private"]')
+        self.source("start.md", "# Start")
+        self.source("generated/notes.md", "Excluded without an H1")
+        self.source("tutorial/private/notes.md", "Excluded without an H1")
+        self.source("tutorial/01-x.md", "# Tutorial")
+        self.source("other/private/notes.md", "# Keep same folder name elsewhere")
+        code, html, errors = self.render()
+        self.assertEqual((code, errors), (0, ""))
+        self.assertNotIn("Excluded without an H1", html)
+        self.assertIn('id="tutorial-x"', html)
+        self.assertIn('id="other-private-notes"', html)
+
+    def test_exclude_config_must_be_a_list_of_folder_paths(self) -> None:
+        self.source("start.md", "# Start")
+        for value in ['"generated"', "[1]", '["generated", false]']:
+            with self.subTest(value=value):
+                self.source("doc.toml", f"exclude = {value}")
+                with self.assertRaisesRegex(builder.BuildError, "exclude.*list"):
+                    self.render()
+
+    def test_root_readme_is_first_and_relative_link_resolves(self) -> None:
+        self.source("README.md", "# Lab")
+        self.source("01-extra.md", "# Extra")
+        self.source("tutorial/01-x.md", "# Tutorial\n[Home](../README.md)")
+        code, html, errors = self.render()
+        self.assertEqual((code, errors), (0, ""))
+        self.assertEqual(
+            re.findall(r'class="page" id="([^"]+)"', html),
+            ["readme", "extra", "tutorial-x"],
+        )
+        nav = html.split('<nav id="nav">')[1].split("</nav>")[0]
+        self.assertLess(nav.index('href="#readme"'), nav.index('href="#extra"'))
+        self.assertIn('<a href="#readme">Home</a>', html)
+
+    def test_folder_readme_is_landing_page_without_repeated_row(self) -> None:
+        self.source("infra/README.md", "# Infrastructure\n\n## Setup")
+        self.source("infra/01-install.md", "# Install")
+        code, html, errors = self.render()
+        self.assertEqual((code, errors), (0, ""))
+        self.assertEqual(
+            re.findall(r'class="page" id="([^"]+)"', html),
+            ["infra-readme", "infra-install"],
+        )
+        nav = html.split('<nav id="nav">')[1].split("</nav>")[0]
+        self.assertEqual(nav.count('href="#infra-readme"'), 1)
+        self.assertIn('href="#infra-readme">Infra</a>', nav)
+        self.assertIn('href="#infra-readme--setup">Setup</a>', nav)
+        self.assertNotIn(">Readme</a>", nav)
+
+    def test_readme_and_numbered_landing_conflict_names_both(self) -> None:
+        self.source("tutorial/README.md", "# Tutorial")
+        self.source("tutorial/00-index.md", "# Index")
+        with self.assertRaises(builder.BuildError) as failure:
+            self.render()
+        self.assertIn("tutorial/README.md", str(failure.exception))
+        self.assertIn("tutorial/00-index.md", str(failure.exception))
+        self.assertFalse(self.out.exists())
+
+    def test_html_site_link_resolves_from_output_folder(self) -> None:
+        child_src = self.root / "child"
+        child_src.mkdir()
+        (child_src / "README.md").write_text("# Child", encoding="utf-8")
+        child_out = self.out.parent / "child site.html"
+        with contextlib.redirect_stdout(io.StringIO()):
+            code = builder.build(child_src, child_out, None, builder.DEFAULT_STYLES)
+        self.assertEqual(code, 0)
+        href = "child%20site.html?view=all#readme"
+        self.source("tutorial/01-x.md", f"# Tutorial\n[Child]({href})")
+        code, html, errors = self.render()
+        self.assertEqual((code, errors), (0, ""))
+        self.assertIn(f'<a href="{href}">Child</a>', html)
+        child_out.unlink()
+        self.source("tutorial/child site.html", "Not in the output folder")
+        code, _, errors = self.render()
+        self.assertEqual(code, 1)
+        self.assertIn(href, errors)
+        self.assertIn(str(child_out.resolve()), errors)
+        self.assertEqual(self.out.read_text("utf-8"), html)
+
+    def test_http_html_links_remain_external(self) -> None:
+        self.source(
+            "start.md",
+            "# Start\n[HTTP](http://example.com/a.html)\n"
+            "[HTTPS](https://example.com/a.html)",
+        )
+        code, html, errors = self.render()
+        self.assertEqual((code, errors), (0, ""))
+        self.assertIn('href="http://example.com/a.html"', html)
+        self.assertIn('href="https://example.com/a.html"', html)
+
     def test_pages_headings_and_links(self) -> None:
         self.source("01-start.md", "# Start\n[Go](02-services.md#request-flow)\n")
         self.source("02-services.md", "# Services\n## Request flow\n## Request flow\n")

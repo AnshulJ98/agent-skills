@@ -48,11 +48,15 @@ The command-line theme wins. `brand` is up to 4 characters in an accent square b
 1. Read the existing documents before changing them. Preserve facts, filenames and hierarchy; do not fill gaps with invented architecture.
 2. Use numbered filenames and folders for reading order:
    `00-start-here/01-overview.md`, `01-architecture/01-services.md`.
-   Every `.md` under the source folder is included, so use a dedicated document folder, not a repository root.
+   Project folders work too: the walk skips dot-prefixed folders, `node_modules` and `__pycache__` at any depth.
+   Add source-root-relative folder paths with `exclude = ["generated", "tutorial/private"]` in `doc.toml`.
+   A folder's `README.md` is its landing page, like `00-*.md`; the root README is first. Having both fails, naming both.
 3. Give each file one first-level heading. It is the page heading, search title and prev/next text; the sidebar shows the tidied file or folder name instead (`01-hello-span.md` → faint `01` + `Hello span`), so name files the way readers should see them. Second- and third-level headings populate the right-hand outline.
 4. Link to other source files using relative Markdown paths, for example
    `[Services](../01-architecture/01-services.md#request-flow)`.
    Heading fragments are lowercase, punctuation removed, spaces replaced by hyphens. Duplicate headings append `-1`, `-2`.
+   Local `.html` links target other built sites: resolve from the output HTML's folder, keep the link unchanged, and fail if missing.
+   Other non-Markdown file links stay unchanged with the existing relative-link warning; missing files do not fail the build.
 5. Keep images beside the source and use relative paths. A standalone image becomes a figure; its Markdown title becomes the caption.
 6. Use GFM tables, task lists, alerts (`> [!NOTE]`), strikethrough and footnotes. YAML front matter is hidden, not used as metadata.
 7. For Word or PDF input, use its document skill to extract content first. Review the Markdown and extracted images before building; this skill does not parse those formats.
