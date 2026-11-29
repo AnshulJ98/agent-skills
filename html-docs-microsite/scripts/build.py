@@ -138,13 +138,32 @@ def page_id(src: Path, file: Path) -> str:
     )
 
 
-def markdown_files(folder: Path) -> list[Path]:
+def is_readme(file: Path) -> bool:
+    return file.name.lower() == "readme.md"
+
+
+def markdown_files(folder: Path, exclude: set[Path]) -> list[Path]:
     out: list[Path] = []
-    for entry in sorted(folder.iterdir(), key=lambda p: natural(p.name)):
+    order = lambda p: (not is_readme(p), natural(p.name))
+    for entry in sorted(folder.iterdir(), key=order):
         if entry.is_dir():
-            out += markdown_files(entry)
+            if (
+                entry.name.startswith(".")
+                or entry.name in {"node_modules", "__pycache__"}
+                or entry.resolve() in exclude
+            ):
+                continue
+            out += markdown_files(entry, exclude)
         elif entry.suffix.lower() == ".md":
             out.append(entry)
+    local = [p for p in out if p.parent == folder]
+    readme = next((p for p in local if is_readme(p)), None)
+    indexes = [p for p in local if p.name.startswith("00-")]
+    if readme and indexes:
+        raise BuildError(
+            "conflicting landing pages: "
+            + ", ".join(str(p) for p in [readme, *indexes])
+        )
     return out
 
 
@@ -237,14 +256,22 @@ class Page:
 
 
 class Site:
-    def __init__(self, src: Path, style: Path, full_res: bool = False) -> None:
+    def __init__(
+        self,
+        src: Path,
+        style: Path,
+        out: Path,
+        exclude: set[Path],
+        full_res: bool = False,
+    ) -> None:
         self.src = src
+        self.out = out
         self.style = style  # theme file without its .d2 suffix, as d2 imports want it
         self.full_res = full_res
         self.image_cache: dict[Path, str] = {}
         self.image_counts: Counter[Path] = Counter()
         self.image_symbols: dict[Path, tuple[str, int, int]] = {}
-        files = sorted(markdown_files(src), key=is_glossary)
+        files = sorted(markdown_files(src, exclude), key=is_glossary)
         if not files:
             raise BuildError(f"no .md files under {src}")
         self.ids = {f: page_id(src, f) for f in files}
@@ -571,6 +598,16 @@ class Site:
                         )
 
     def _link(self, href: str, page: Page) -> str:
+        url = urlsplit(href)
+        if url.scheme.lower() not in {"http", "https"} and url.path.lower().endswith(
+            ".html"
+        ):
+            path = (self.out.parent / unquote(url.path)).resolve()
+            if not path.is_file():
+                self.problems.append(
+                    f"{page.file.relative_to(self.src)}: link {href} points at a built site that does not exist: {path}"
+                )
+            return href
         self._warn_link(href, page)
         if href.startswith("#"):
             target = f"{page.id}--{slugify(unquote(href[1:]))}"
@@ -875,7 +912,12 @@ class Site:
 
         def render(node, folder=self.src):
             out = []
-            order = lambda n: (n == "rules.md", is_glossary(Path(n)), natural(n))
+            order = lambda n: (
+                n == "rules.md",
+                is_glossary(Path(n)),
+                not is_readme(Path(n)),
+                natural(n),
+            )
             for name in sorted(node, key=order):
                 item = node[name]
                 if isinstance(item, Page):
@@ -885,7 +927,11 @@ class Site:
                     out.append(row(self.page_label(item), item.id, kids))
                     continue
                 pages = [p for p in item.values() if isinstance(p, Page)]
-                indexes = [p for p in pages if p.file.name.startswith("00-")]
+                indexes = [
+                    p
+                    for p in pages
+                    if is_readme(p.file) or p.file.name.startswith("00-")
+                ]
                 landing = indexes[0] if indexes else None
                 label = self.folder_label(folder / name)
                 children = render(
@@ -952,7 +998,7 @@ def build(
 ) -> int:
     src = src.resolve()
     config_file = src / "doc.toml"
-    allowed = "title, subtitle, theme, brand, footer"
+    allowed = "title, subtitle, theme, brand, footer, exclude"
     try:
         config = (
             tomllib.loads(config_file.read_text("utf-8"))
@@ -966,6 +1012,10 @@ def build(
         raise BuildError(
             f"{config_file}: unknown keys: {unknown}; allowed keys: {allowed}"
         )
+    exclude = config.get("exclude", [])
+    if not isinstance(exclude, list) or not all(isinstance(p, str) for p in exclude):
+        raise BuildError(f"{config_file}: exclude must be a list of folder paths")
+    excluded_paths = {(src / p).resolve() for p in exclude}
     title = config.get("title", words(strip_order(src.name)))
     brand = config.get("brand")
     if brand is None:
@@ -989,7 +1039,7 @@ def build(
             )
         )
         raise BuildError(f"no theme {theme!r} in {styles} (found: {known or 'none'})")
-    site = Site(src, styles.resolve() / theme, full_res)
+    site = Site(src, styles.resolve() / theme, out, excluded_paths, full_res)
     values = {
         "title": escape(title),
         "subtitle": escape(config.get("subtitle", "")),
