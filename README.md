@@ -59,9 +59,10 @@ directory.
 ## Tests
 
 ```sh
-node --test map/tests/*.test.mjs
-uv run html-docs-microsite/tests/test_build.py   # needs uv and the d2 CLI
+./check.sh   # every test file; needs uv, node, the d2 CLI and ast-grep
 ```
+
+CI runs the same command on every push to `main` and every pull request.
 
 ## Notes
 
