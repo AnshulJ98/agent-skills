@@ -25,6 +25,8 @@ The same name sets the page accent, so links, the active sidebar entry and the d
 | `muted` | shape | Background, out of scope |
 | `blue` `green` `amber` `rose` `violet` `teal` `grey` | shape | A tint for a lane or a group; the legend says what it is |
 | `group` | shape | A plain frame around related shapes |
+| `lane` | shape | A dashed frame with a logo top right: an account, a network, a swimlane |
+| `node` | shape | The logo is the shape and the label sits under it |
 | `planned` | edge | A call that does not happen yet |
 | `async` | edge | An asynchronous call |
 | `exception` | edge | A shortcut or a deviation the reader must notice |
@@ -100,6 +102,37 @@ sender -> store: write result
 worker -> obs: traces
 sender -> obs: traces
 gw -> obs { class: planned }
+```
+
+## Cloud architecture with logos
+
+`icon:` takes a URL or a path, and the builder embeds each logo in the page. `lane` frames an account or a network; `node` makes the logo the shape. This one asks for TALA, which routes edges around shapes in nested frames; the rest of the page uses the default, ELK.
+
+```d2
+vars: {
+  d2-config: { layout-engine: tala }
+  i: https://raw.githubusercontent.com/gilbarbara/logos/main/logos
+}
+user: Customer { shape: person }
+cdn: CloudFront { class: node; icon: ${i}/aws-cloudfront.svg }
+aws: AWS account {
+  class: lane
+  icon: https://raw.githubusercontent.com/tandpfun/skill-icons/main/icons/AWS-Dark.svg
+  vpc: VPC {
+    class: lane
+    grid-columns: 2
+    api: API Gateway { class: node; icon: ${i}/aws-api-gateway.svg }
+    fn: Order handler { class: node; icon: ${i}/aws-lambda.svg }
+    db: Orders table { class: node; icon: ${i}/aws-dynamodb.svg }
+    q: Order events { class: node; icon: ${i}/aws-sqs.svg }
+  }
+  logs: CloudWatch { class: node; icon: ${i}/aws-cloudwatch.svg }
+}
+user -> cdn -> aws.vpc.api: HTTPS
+aws.vpc.api -> aws.vpc.fn
+aws.vpc.fn -> aws.vpc.db: write
+aws.vpc.fn -> aws.vpc.q: publish { class: async }
+aws.vpc.fn -> aws.logs: logs
 ```
 
 ## Sequence with numbered steps

@@ -21,13 +21,26 @@ brew install d2   # or: curl -fsSL https://d2lang.com/install.sh | sh
 d2 in.d2 out.png                 # render (always specify PNG; D2 defaults to SVG)
 d2 --watch in.d2 out.png         # live reload
 d2 in.d2 out.svg                 # SVG only when explicitly requested (also .pdf)
-d2 --layout elk in.d2 out.png    # ELK layout (use this for complex graphs)
+d2 --layout elk in.d2 out.png    # force an engine; overrides the diagram's own choice
 d2 --theme 200 in.d2 out.png     # theme 0-100+
 d2 --sketch in.d2 out.png        # hand-drawn look
 d2 --pad 50 in.d2 out.png        # padding
 ```
 
-Layout engines: `dagre` (default, fast), `elk` (complex graphs, preferred), `tala` (proprietary).
+Layout engines, all bundled with d2 0.9.0 and free:
+
+- `elk`: the default when a diagram imports a theme, because `vocabulary.d2` sets it. Best for flows that read in one direction: pipelines, request paths, left-to-right lanes with `direction: right`. It draws edges into grid cells as straight lines, even through other shapes.
+- `tala`: orthogonal routing that goes around shapes, like draw.io. Best for dense reference architectures: nested accounts and VPCs, many cross-links, rows or columns made with `grid-rows`/`grid-columns`. It can ignore `direction`, and a small edit can move things around. `top`/`left` pin a shape.
+- `dagre`: d2's own default, for small graphs.
+
+Pick per diagram. A diagram that needs TALA says so after the theme import; don't pass `--layout`, which overrides it:
+
+```d2
+...@slate
+vars: { d2-config: { layout-engine: tala } }
+```
+
+When unsure, render both and keep the one with fewer edges crossing shapes.
 Themes: `0` default, `1` grey, `3` terminal, `5` terrastruct, `100` origami, `101` dark mauve, `200` cool classics. The styles below need theme `0`.
 
 ## Styles
@@ -62,6 +75,8 @@ An unclassed shape or edge means "exists today". A class marks what differs:
 | `muted` | shape | Background, out of scope |
 | `blue` `green` `amber` `rose` `violet` `teal` `grey` | shape | A tint for a lane or a group. It has no fixed meaning; name it in the legend. |
 | `group` | shape | A plain frame around related shapes |
+| `lane` | shape | A dashed frame, title top left, logo top right: an account, a VPC, a swimlane |
+| `node` | shape | The icon is the shape, label underneath, as in draw.io. Needs an `icon` |
 | `planned` | edge | A call that does not happen yet |
 | `async` | edge | An asynchronous call |
 | `exception` | edge | A shortcut or a deviation the reader must notice |
@@ -169,15 +184,25 @@ Prefer `.class` assignment over inline styles so diagrams stay on-palette.
 
 ### Icons
 
+`icon:` takes a URL or a path. d2 embeds every icon in the SVG, so the output stays offline. A box with an icon shows it inside; `class: node` makes the icon the shape; on a `lane` the icon sits top right.
+
 ```d2
-lambda: Lambda {
-    icon: https://icons.terrastruct.com/aws%2FCompute%2FAWS-Lambda.svg
-}
-server: {
-    icon: https://icons.terrastruct.com/tech%2Fservers.svg
-    shape: rectangle
-}
+vars: { i: https://api.iconify.design/logos }
+lambda: Lambda { class: node; icon: ${i}/aws-lambda.svg }
+aws: AWS Cloud { class: lane; icon: ${i}/aws.svg }
 ```
+
+Sources, by URL:
+
+- `https://api.iconify.design/logos/<name>.svg`: colour vendor logos (CC0), including `aws-lambda`, `aws-api-gateway`, `aws-bedrock`, `microsoft-azure`, `dynatrace`. Search: `https://api.iconify.design/search?query=<word>`. The same files are at `https://raw.githubusercontent.com/gilbarbara/logos/main/logos/<name>.svg`; use that host when Iconify answers HTTP 429.
+- `https://api.iconify.design/simple-icons/<name>.svg`: one-colour brand marks (CC0). Add `?color=%23ffffff` for a white copy.
+- `https://icons.terrastruct.com`: AWS, GCP, Azure and tech icons.
+
+d2 downloads each remote icon on every render, and the microsite builder renders each diagram twice. With many icons Iconify answers HTTP 429 and the build fails with `failed to bundle remote images`. Then, or for a final artifact, download them once next to the document and use the paths: `curl -o icons/aws-lambda.svg https://api.iconify.design/logos/aws-lambda.svg`, then `icon: ./icons/aws-lambda.svg`. Paths resolve from the Markdown file's folder in the microsite builder, and from the `.d2` file's folder on the command line.
+
+A black logo vanishes on the dark render. Give it a var set in both theme files (`vars: { icon-github: ./icons/github.svg }` in the light one, `./icons/github-white.svg` in the dark one) and use `icon: ${icon-github}`.
+
+`d2 ... out.png` can fail on SVG icons with gradients (`<linearGradient> is missing required attribute "gradientUnits"`). SVG output is unaffected; render SVG and convert with `resvg`.
 
 ### Sequence diagrams
 
@@ -313,8 +338,8 @@ vpc.private.ecs.task.app -> s3
 ## Workflow
 
 1. Write `docs/architecture.d2`, with `styles/<theme>.d2` and `styles/vocabulary.d2` copied beside it.
-2. Render: `d2 --layout elk docs/architecture.d2 docs/architecture.png`.
-3. Iterate: `d2 --watch --layout elk docs/architecture.d2 docs/architecture.png`.
+2. Render: `d2 docs/architecture.d2 docs/architecture.png`.
+3. Iterate: `d2 --watch docs/architecture.d2 docs/architecture.png`.
 4. Reference: `![Architecture](docs/architecture.png)`.
 5. Commit both `.d2` source and rendered PNG.
 
@@ -322,7 +347,7 @@ vpc.private.ecs.task.app -> s3
 
 | Feature            | D2                     | Mermaid             |
 | ------------------ | ---------------------- | ------------------- |
-| Complex layouts    | Excellent (ELK)        | Basic               |
+| Complex layouts    | Excellent (ELK, TALA)  | Basic               |
 | Containers/nesting | Native                 | Limited (subgraphs) |
 | Styling            | Rich, CSS-like         | Basic classDef      |
 | Icons              | URL-based              | None                |

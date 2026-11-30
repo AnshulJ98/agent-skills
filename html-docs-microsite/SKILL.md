@@ -90,7 +90,7 @@ Run `<skill>/scripts/sites.sh --check` to report stale outputs without replacing
 
 ## Diagrams and design
 
-Use fenced `d2` blocks. Known language fences such as `python` and `typescript` are highlighted at build time; unknown or unlabelled fences remain escaped plain text. Load the `d2-diagrams` skill for syntax and the shared class vocabulary. The builder imports the selected theme into every diagram, so omit imports in the fence. Do not duplicate palettes or inline colours. Mermaid fences remain code and warn: render to SVG/PNG first with `mmdc -i x.mmd -o x.svg`. Images and non-D2 figures stay unchanged on a white padded card in dark mode; they are never inverted.
+Use fenced `d2` blocks. Known language fences such as `python` and `typescript` are highlighted at build time; unknown or unlabelled fences remain escaped plain text. Load the `d2-diagrams` skill for syntax and the shared class vocabulary. The builder imports the selected theme into every diagram, so omit imports in the fence. Layout is ELK unless a diagram sets `vars: { d2-config: { layout-engine: tala } }`. Icon paths resolve from the Markdown file's folder; d2 embeds remote icons at build time, so the output stays offline. Do not duplicate palettes or inline colours. Mermaid fences remain code and warn: render to SVG/PNG first with `mmdc -i x.mmd -o x.svg`. Images and non-D2 figures stay unchanged on a white padded card in dark mode; they are never inverted.
 
 Use `target` for planned components, `external` for outside services, `focus` for the subject, `exception` for exceptional edges. Name tint meanings in a legend. Keep the diagram source, not a screenshot of it.
 

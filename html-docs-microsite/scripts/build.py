@@ -645,8 +645,6 @@ class Site:
             "0",
             "--pad",
             "16",
-            "--layout",
-            "elk",
             "-",
             "-",
         ]
@@ -658,9 +656,14 @@ class Site:
         if not style.with_suffix(".d2").is_file():
             raise BuildError(f"missing {mode} diagram theme: {style}.d2")
         try:
+            # d2 reads the source from stdin, so relative icon paths resolve against
+            # its working directory: run it in the page's folder.
             run = subprocess.run(
                 cmd,
-                input=f'...@"{style}"\n{source}'.encode(),
+                input=f'...@"{style.resolve()}"\n{source}'.encode(),
+                cwd=page.file.parent,
+                # D2_LAYOUT would override the engine a diagram picks in its vars.
+                env={k: v for k, v in os.environ.items() if k != "D2_LAYOUT"},
                 capture_output=True,
                 check=False,
                 timeout=60,

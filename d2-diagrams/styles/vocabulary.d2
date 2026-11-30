@@ -1,6 +1,10 @@
 # One vocabulary for every theme. A theme file sets vars.palette and imports this file.
 # An unclassed shape or edge means "exists today". A class marks what differs.
 
+# ELK by default. A diagram that needs another engine sets its own
+# vars: {d2-config: {layout-engine: tala}}, which wins because it comes after this import.
+vars: { d2-config: { layout-engine: elk } }
+
 # Every shape gets rounded corners and a hairline stroke; every edge a hairline.
 # Triple globs, because * and ** do not carry through an import (d2 0.9.0).
 ***.style.border-radius: 8
@@ -32,6 +36,16 @@ classes: {
   violet: { style: { fill: "#ece4f8"; stroke: "#6b4fa8" } }
   teal: { style: { fill: "#dcf1ef"; stroke: "#2e7d7a" } }
   grey: { style: { fill: "#eef0f3"; stroke: "#6b7280" } }
+
+  # A dashed frame with its title top left and its logo top right: an account, a VPC, a swimlane.
+  lane: {
+    label.near: top-left
+    icon.near: top-right
+    style: { fill: transparent; stroke: ${palette.n3}; stroke-dash: 4; font-color: ${palette.ink2}; font-size: 14 }
+  }
+  # The icon is the shape and the label sits under it, as in draw.io. Give it an icon.
+  # icon.near is set because TALA otherwise fails with 'invalid icon position ""' when the diagram has a grid (d2 0.9.0).
+  node: { shape: image; width: 56; height: 56; icon.near: center-center; label.near: outside-bottom-center }
 
   # A plain frame around related shapes.
   group: { style: { fill: "#ffffff"; stroke: ${palette.n4}; font-color: ${palette.ink2} } }

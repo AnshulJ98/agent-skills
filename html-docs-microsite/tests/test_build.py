@@ -1524,9 +1524,9 @@ class BuildTest(unittest.TestCase):
             check=False,
         )
         self.assertEqual(run.returncode, 0, run.stderr)
-        self.assertRegex(run.stdout, r"\bd2 5 \(")
+        self.assertRegex(run.stdout, r"\bd2 6 \(")
         self.assertEqual(
-            self.out.read_text("utf-8").count('<figure class="diagram">'), 5
+            self.out.read_text("utf-8").count('<figure class="diagram">'), 6
         )
 
     def test_missing_image_fails(self) -> None:
@@ -1650,6 +1650,37 @@ class BuildTest(unittest.TestCase):
                     self.assertRegex(
                         dark, rf'<text[^>]*fill="#141413"[^>]*>{label}</text>'
                     )
+
+    @unittest.skipUnless(shutil.which("d2"), "d2 CLI not installed")
+    def test_d2_icon_path_is_relative_to_the_page(self) -> None:
+        icon = self.src / "guide" / "icons" / "dot.svg"
+        icon.parent.mkdir(parents=True)
+        icon.write_text(
+            '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 8 8"><circle cx="4" cy="4" r="4"/></svg>'
+        )
+        self.source(
+            "guide/page.md",
+            "# Diagram\n```d2\na: API { icon: ./icons/dot.svg }\n```",
+        )
+        code, html, _ = self.render()
+        self.assertEqual(code, 0)
+        self.assertEqual(html.count("data:image/svg+xml;base64,"), 2)
+
+    @unittest.skipUnless(shutil.which("d2"), "d2 CLI not installed")
+    def test_d2_diagram_picks_its_layout_engine(self) -> None:
+        graph = "a -> b\na -> c\nb -> d\nc -> d\nd -> a"
+        boxes = []
+        for name, head in [
+            ("elk.md", ""),
+            ("tala.md", "vars: {d2-config: {layout-engine: tala}}\n"),
+        ]:
+            self.source(name, f"# Diagram\n```d2\n{head}{graph}\n```")
+        with patch.dict(os.environ, {"D2_LAYOUT": "dagre"}):
+            _, html, _ = self.render()
+        for svg in re.findall(r'<svg data-variant="light".*?</svg>', html, re.DOTALL):
+            boxes.append(re.search(r'viewBox="([^"]+)"', svg).group(1))
+        self.assertEqual(len(boxes), 2)
+        self.assertNotEqual(boxes[0], boxes[1])
 
     @unittest.skipUnless(shutil.which("d2"), "d2 CLI not installed")
     def test_bad_d2_fails(self) -> None:
