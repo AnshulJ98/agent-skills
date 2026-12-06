@@ -142,6 +142,11 @@ def is_readme(file: Path) -> bool:
     return file.name.lower() == "readme.md"
 
 
+def is_index(file: Path) -> bool:
+    # Only this name: 00-hello.md is a page of its own, the first part of a tutorial.
+    return file.name.lower() == "00-index.md"
+
+
 def markdown_files(folder: Path, exclude: set[Path]) -> list[Path]:
     out: list[Path] = []
     order = lambda p: (not is_readme(p), natural(p.name))
@@ -158,7 +163,7 @@ def markdown_files(folder: Path, exclude: set[Path]) -> list[Path]:
             out.append(entry)
     local = [p for p in out if p.parent == folder]
     readme = next((p for p in local if is_readme(p)), None)
-    indexes = [p for p in local if p.name.startswith("00-")]
+    indexes = [p for p in local if is_index(p)]
     if readme and indexes:
         raise BuildError(
             "conflicting landing pages: "
@@ -931,11 +936,7 @@ class Site:
                     out.append(row(self.page_label(item), item.id, kids))
                     continue
                 pages = [p for p in item.values() if isinstance(p, Page)]
-                indexes = [
-                    p
-                    for p in pages
-                    if is_readme(p.file) or p.file.name.startswith("00-")
-                ]
+                indexes = [p for p in pages if is_readme(p.file) or is_index(p.file)]
                 landing = indexes[0] if indexes else None
                 label = self.folder_label(folder / name)
                 children = render(
