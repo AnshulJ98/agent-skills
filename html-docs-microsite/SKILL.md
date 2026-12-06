@@ -57,7 +57,7 @@ Run `<skill>/scripts/sites.sh --check` to report stale outputs without replacing
    `00-start-here/01-overview.md`, `01-architecture/01-services.md`.
    Project folders work too: the walk skips dot-prefixed folders, `node_modules` and `__pycache__` at any depth.
    Add source-root-relative folder paths with `exclude = ["generated", "tutorial/private"]` in `doc.toml`.
-   A folder's `README.md` is its landing page, like `00-*.md`; the root README is first. Having both fails, naming both.
+   A folder's `README.md` or `00-index.md` is its landing page; the root README is first. Having both fails, naming both. Any other `00-<name>.md` is an ordinary page with its own sidebar row.
 3. Give each file one first-level heading. It is the page heading, search title and prev/next text; the sidebar shows the tidied file or folder name instead (`01-hello-span.md` → faint `01` + `Hello span`), so name files the way readers should see them. Second- and third-level headings populate the right-hand outline.
 4. Link to other source files using relative Markdown paths, for example
    `[Services](../01-architecture/01-services.md#request-flow)`.
@@ -102,7 +102,7 @@ Without JavaScript, all pages remain visible in reading order.
 
 Each page has an eyebrow above its H1: its folder label (when nested) and position in reading order. Below 70rem, a collapsible “On this page” box replaces the right outline when the page has H2s. Below 48rem, the sticky top bar’s Menu button opens a sidebar drawer with the title and subtitle; Escape, the backdrop or a navigation/search link closes it and restores menu focus.
 
-The sidebar is a folder tree at any depth, labelled from file and folder names with the order prefix shown faint (the glossary drops its number). A folder's `00-*.md` (normally `00-index.md`) is its landing page, not a repeated page row. Chevrons only expand; links only navigate. Page sections start closed, and navigation opens the active path without closing other branches. Both outlines highlight the current second- or third-level section. Builds warn at four nested folders. A page whose filename after its order prefix is `glossary.md` appears at the top level at the end of reading order, just before generated Rules, regardless of its source folder; its page id and links stay unchanged.
+The sidebar is a folder tree at any depth, labelled from file and folder names with the order prefix shown faint (the glossary drops its number). A folder's landing page (`README.md` or `00-index.md`) is not a repeated page row: the folder's row links to it. A folder without one has a row that only expands. Chevrons only expand; links only navigate. Page sections start closed, and navigation opens the active path without closing other branches. Both outlines highlight the current second- or third-level section. Builds warn at four nested folders. A page whose filename after its order prefix is `glossary.md` appears at the top level at the end of reading order, just before generated Rules, regardless of its source folder; its page id and links stay unchanged.
 
 Every figure has zoom and fullscreen controls. Focus a figure and press Enter or f for fullscreen; in the viewer use + and - to zoom, 0 to fit, 1 for 1:1, and Escape to close.
 

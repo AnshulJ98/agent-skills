@@ -1059,6 +1059,18 @@ class BuildTest(unittest.TestCase):
         self.assertIn("tutorial/00-index.md", str(failure.exception))
         self.assertFalse(self.out.exists())
 
+    def test_a_00_page_that_is_not_00_index_keeps_its_own_row(self) -> None:
+        self.source("README.md", "# Lab")
+        self.source("00-setup.md", "# Setup")
+        self.source("tutorial/00-hello-http.md", "# Part 00\n\n## Step 1")
+        self.source("tutorial/01-event-loop.md", "# Part 01")
+        _, html, _ = self.render()
+        nav = html.split('<nav id="nav">')[1].split("</nav>")[0]
+        self.assertIn('<span class="num">00</span>Setup</a>', nav)
+        self.assertIn('<span class="num">00</span>Hello http</a>', nav)
+        self.assertIn('<span class="num">01</span>Event loop</a>', nav)
+        self.assertIn("<span>Tutorial</span>", nav)
+
     def test_html_site_links_rewrite_from_page_to_output_folder(self) -> None:
         cases = [
             (
