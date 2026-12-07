@@ -181,14 +181,16 @@
     selectTab(panels[0]);
   }
 
-  function route() {
-    let id = "";
-    try {
-      id = decodeURIComponent(location.hash.slice(1));
-    } catch {
-      id = location.hash.slice(1);
+  function route(linkedId) {
+    let id = linkedId;
+    if (id === undefined) {
+      try {
+        id = decodeURIComponent(location.hash.slice(1));
+      } catch {
+        id = location.hash.slice(1);
+      }
     }
-    const restoring = !location.hash;
+    const restoring = linkedId === undefined && !location.hash;
     if (restoring) id = saved.section || saved.page || "";
     const target =
       pages
@@ -232,11 +234,32 @@
       target.closest(".tabs").scrollIntoView();
     else target.scrollIntoView();
   }
-  addEventListener("hashchange", route);
+  addEventListener("hashchange", () => route());
   route();
   document.addEventListener("click", (e) => {
+    if (e.defaultPrevented) return;
     const a = e.target.closest('a[href^="#"]');
-    if (a && a.hash === location.hash) route();
+    if (!a) return;
+    if (a.hash === location.hash) {
+      e.preventDefault();
+      route();
+      return;
+    }
+    if (
+      a.href.split("#")[0] === location.href.split("#")[0] &&
+      !a.target &&
+      !document.querySelector("base[target]")
+    )
+      return;
+    e.preventDefault();
+    let id = a.hash.slice(1);
+    try {
+      id = decodeURIComponent(id);
+    } catch {
+      // A malformed fragment is routed as written, as route() does for location.hash.
+    }
+    // In viewers, routed links leave location.hash unchanged, so the address bar and Back do not follow the section.
+    route(id);
   });
 
   // Search: sections are cut at h2/h3 and scanned with includes(); built on first use.
