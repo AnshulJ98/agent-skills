@@ -693,6 +693,85 @@ class BuildTest(unittest.TestCase):
                 result = self.browser(seeded, probe, fragment)
                 self.assertEqual(result, [expected, True, "dark"])
 
+    def test_route_link_under_base_tag_stays_in_document(self) -> None:
+        html = self.site()
+        result = self.browser(
+            html,
+            """
+            const base=document.createElement("base"); base.href="https://viewer.example/x/";
+            document.head.prepend(base);
+            document.querySelector('#nav a[href="#results"]').click();
+            t.textContent=JSON.stringify([document.querySelector(".page:not([hidden])").id,location.protocol]);
+            """,
+        )
+        self.assertEqual(result, ["results", "file:"])
+
+    def test_route_link_click_ownership(self) -> None:
+        html = self.site()
+        for setup, fragment, prevented, page in [
+            ("", "", False, "start"),
+            ('a.target="_blank";', "", True, "results"),
+            (
+                'const b=document.createElement("base"); b.target="_blank"; document.head.prepend(b);',
+                "",
+                True,
+                "results",
+            ),
+            ('a.addEventListener("click",e=>e.preventDefault());', "", True, "start"),
+            ("", "#results", True, "results"),
+        ]:
+            with self.subTest(setup=setup, fragment=fragment):
+                result = self.browser(
+                    html,
+                    f"""
+                    const a=document.querySelector('#nav a[href="#results"]');
+                    {setup}
+                    const e=new MouseEvent("click",{{bubbles:true,cancelable:true}});
+                    a.dispatchEvent(e);
+                    t.textContent=JSON.stringify([e.defaultPrevented,document.querySelector(".page:not([hidden])").id]);
+                    """,
+                    fragment,
+                )
+                self.assertEqual(result, [prevented, page])
+
+    def test_route_link_under_base_decodes_fragment(self) -> None:
+        html = self.site()
+        for fragment, page, notice in [
+            ("#%72esults", "results", ""),
+            ("#%E0", "start", "The link #%E0 was not found Dismiss"),
+        ]:
+            with self.subTest(fragment=fragment):
+                result = self.browser(
+                    html,
+                    f"""
+                    const base=document.createElement("base"); base.href="https://viewer.example/x/";
+                    document.head.prepend(base);
+                    const a=document.querySelector('#nav a[href="#results"]');
+                    a.href={json.dumps(fragment)}; a.click();
+                    t.textContent=JSON.stringify([document.querySelector(".page:not([hidden])").id,document.querySelector("#route-notice").textContent,location.hash]);
+                    """,
+                )
+                self.assertEqual(result, [page, notice, ""])
+
+    def test_route_native_links_keep_back_history(self) -> None:
+        result = self.browser(
+            self.site(),
+            """
+            document.querySelector('#nav a[href="#results"]').click();
+            setTimeout(()=>{
+              const first=document.querySelector(".page:not([hidden])").id;
+              document.querySelector('#nav a[href="#start"]').click();
+              setTimeout(()=>{
+                history.back();
+                setTimeout(()=>{
+                  t.textContent=JSON.stringify([first,document.querySelector(".page:not([hidden])").id,location.hash]);
+                },100);
+              },100);
+            },100);
+            """,
+        )
+        self.assertEqual(result, ["results", "results", "#results"])
+
     def test_route_page_named_like_ui_id(self) -> None:
         html = self.site()
         result = self.browser(
