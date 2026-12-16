@@ -1,6 +1,6 @@
 ---
 name: kitty-orchestrate
-description: Drive the Mac's kitty workspaces and the pi sessions running in them as an orchestrator — list panes and which pi session each holds, read a pane's screen, open workspaces and tabs, start pi with a prompt, wait for its turn to end, collect a /handoff, quit and close sessions. Use when asked to relaunch, hand off, close or kick off pi sessions, or to work with zws, kmain, zmx or kitten @.
+description: PARKED 2026-12-16, kitty and zmx are retired and uninstalled. Do not load this skill; it drives kitty workspaces that no longer exist. Pi sessions now run in Rex; a Rex orchestration skill will replace this one.
 ---
 
 # Kitty Orchestrate
