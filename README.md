@@ -10,7 +10,6 @@ assets it needs.
 | [decisions](decisions/SKILL.md) | Analyzes a technical choice with Goal-Options-Plan and records it as an ADR |
 | [git-patterns](git-patterns/SKILL.md) | Bisect, worktrees, autosquash fixups, reflog recovery and merge-conflict strategy |
 | [html-docs-microsite](html-docs-microsite/SKILL.md) | Builds one self-contained HTML site from Markdown, with navigation, search, D2 diagrams and embedded images |
-| [kitty-orchestrate](kitty-orchestrate/SKILL.md) | Parked: drove kitty workspaces and the agent sessions in them; kitty is retired |
 | [map](map/SKILL.md) | Prints a digest of a TypeScript, JavaScript or Python module before work starts in it: reading order, fan-in, exported signatures |
 | [testing-patterns](testing-patterns/SKILL.md) | Picks how to test code by its kind: functional core and imperative shell, seams, characterization tests |
 
@@ -66,9 +65,6 @@ CI runs the same command on every push to `main` and every pull request.
 
 ## Notes
 
-- `kitty-orchestrate` is parked: it depends on the kitty and zmx scripts in my archived
-  [kitty-workspaces](https://github.com/AnshulJ98/kitty-workspaces) (`config/kitty`), and
-  kitty and zmx are retired. It stays as an example, not a drop-in.
 - `.gitignore` names `docx`, `pdf`, `pptx`, `xlsx` and `skill-creator`. Those
   are Anthropic's skills ([anthropics/skills](https://github.com/anthropics/skills),
   Apache 2.0). My dotfiles link them into this folder; they are not part of
