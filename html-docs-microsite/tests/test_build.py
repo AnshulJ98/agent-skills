@@ -279,6 +279,19 @@ class BuildTest(unittest.TestCase):
         wait = 'addEventListener("message",e=>{t.textContent=JSON.stringify(e.data)});'
         self.assertEqual(self.browser(outer, wait), ["", True])
 
+    def test_slash_opens_search_but_a_chord_with_it_does_not(self) -> None:
+        self.source("start.md", "# Start")
+        _, html, _ = self.render()
+        press = """t.textContent=JSON.stringify([{},{ctrlKey:true},{metaKey:true}].map(mods=>{
+            q.blur();
+            const e=new KeyboardEvent("keydown",{key:"/",bubbles:true,cancelable:true,...mods});
+            document.body.dispatchEvent(e);
+            return [document.activeElement===q,e.defaultPrevented];
+        }));"""
+        self.assertEqual(
+            self.browser(html, press), [[True, True], [False, False], [False, False]]
+        )
+
     def test_roam_keys_is_off_unless_the_config_says_so(self) -> None:
         self.source("start.md", "# Start")
         for config, want in (
@@ -316,7 +329,9 @@ class BuildTest(unittest.TestCase):
         ]  # fmt: skip
         cases = [(m, c, f) for m, c in chords for f in ("body", "field")]
         cases += [
-            (m, c, f) for m, c in outside_fields for f in ("body", "field", "button")
+            (m, c, f)
+            for m, c in outside_fields
+            for f in ("body", "field", "button", "color")
         ]
         cases += [(m, c, f) for m, c in untouched for f in ("body", "field")]
         want = [
@@ -343,7 +358,8 @@ class BuildTest(unittest.TestCase):
           const up = window.parent, field = document.getElementById("q");
           const run = (name, mods, code, at, extra) => {{
             let prevented = false;
-            const el = {{body: document.body, field, button: document.getElementById("t-mode")}}[at];
+            const el = {{body: document.body, field, button: document.getElementById("t-mode"),
+              color: Object.assign(document.createElement("input"), {{type: "color"}})}}[at];
             window.roam({{key: "x", code, ctrlKey: mods.includes("C"), metaKey: mods.includes("M"),
               altKey: mods.includes("A"), shiftKey: mods.includes("S"), repeat: false, isTrusted: true,
               defaultPrevented: false, isComposing: false, keyCode: 0, composedPath: () => [el],

@@ -14,7 +14,7 @@ addEventListener("keydown", (e) => {
   const typing =
     el.isContentEditable ||
     el.matches?.(
-      "textarea, select, input:not([type=button], [type=checkbox], [type=radio], [type=range], [type=submit], [type=reset])",
+      "textarea, select, input:not([type=button], [type=checkbox], [type=radio], [type=range], [type=submit], [type=reset], [type=color], [type=file], [type=image])",
     );
   const known = {
     MA: /^(?!Alt|Meta|Control|Shift)/,
