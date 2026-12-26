@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en" data-theme="{{theme}}">
+<html lang="en" data-theme="{{theme}}" {{dark_attr}}>
   <head>
     <meta charset="utf-8" />
     <title>{{title}}</title>
@@ -8,8 +8,8 @@
       try {
         const key = "hdm:" + document.title + ":" + location.pathname;
         const saved = JSON.parse(localStorage.getItem(key)) || {};
-        if (saved.mode ?? matchMedia("(prefers-color-scheme: dark)").matches)
-          document.documentElement.dataset.mode = "dark";
+        if (saved.mode ?? {{dark_default}})
+          document.documentElement.dataset.mode = "dark";{{else_light}}
       } catch {}
     </script>
     <meta name="viewport" content="width=device-width, initial-scale=1" />

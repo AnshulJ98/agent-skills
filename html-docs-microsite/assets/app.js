@@ -245,7 +245,9 @@
       route();
       return;
     }
+    // A host app can treat a fragment link in a frame as a navigation and load the frame again, back at the top.
     if (
+      window === window.top &&
       a.href.split("#")[0] === location.href.split("#")[0] &&
       !a.target &&
       !document.querySelector("base[target]")

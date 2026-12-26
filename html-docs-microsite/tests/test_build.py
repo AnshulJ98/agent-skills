@@ -249,6 +249,42 @@ class BuildTest(unittest.TestCase):
         self.assertGreaterEqual(result, 0)
         self.assertLessEqual(result, 24)
 
+    def test_dark_opens_dark_with_blocked_storage_and_keeps_a_saved_light(self) -> None:
+        self.source("start.md", "# Start")
+        mode = 't.textContent=JSON.stringify([document.documentElement.dataset.mode??"", document.getElementById("t-mode").textContent]);'
+        blocked = '<script>Object.defineProperty(window,"localStorage",{get(){throw new Error("blocked")}})</script>'
+        light = '<script>Object.defineProperty(window,"localStorage",{value:{getItem:()=>JSON.stringify({mode:false}),setItem(){}}})</script>'
+        for config, storage, want in (
+            ("dark = true", blocked, ["dark", "Light"]),
+            ("dark = true", "", ["dark", "Light"]),
+            ("dark = true", light, ["", "Dark"]),
+            ("dark = false", blocked, ["", "Dark"]),
+        ):
+            with self.subTest(config=config, storage=storage[:60]):
+                self.source("doc.toml", config)
+                _, html, _ = self.render()
+                html = html.replace("<head>", "<head>" + storage, 1)
+                self.assertEqual(self.browser(html, mode), want)
+
+    def test_links_in_a_frame_scroll_without_navigating(self) -> None:
+        self.source("start.md", "# Start\n\n" + "Line.\n\n" * 80 + "## Far down\n")
+        _, html, _ = self.render()
+        probe = """<script>addEventListener("load",()=>{
+            document.querySelector('.sidebar a[href$="far-down"]').click();
+            setTimeout(()=>parent.postMessage([location.hash, scrollY>500],"*"),300);
+        })</script>"""
+        inner = self.root / "inner.html"
+        inner.write_text(html.replace("</body>", probe + "</body>"), encoding="utf-8")
+        outer = f'<body><iframe sandbox="allow-scripts" src="{inner.as_uri()}" width="1000" height="700"></iframe></body>'
+        wait = 'addEventListener("message",e=>{t.textContent=JSON.stringify(e.data)});'
+        self.assertEqual(self.browser(outer, wait), ["", True])
+
+    def test_dark_must_be_a_boolean(self) -> None:
+        self.source("start.md", "# Start")
+        self.source("doc.toml", 'dark = "yes"')
+        with self.assertRaisesRegex(builder.BuildError, "dark must be true or false"):
+            self.render()
+
     def test_sidebar_labels_come_from_file_names(self) -> None:
         self.source("01-on-the-mac/00-index.md", "# Mac overview")
         self.source("01-on-the-mac/01-hello-span.md", "# 00 Hello, span")

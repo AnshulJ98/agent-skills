@@ -41,7 +41,7 @@ brand = "SD"
 footer = "Internal reference"
 ```
 
-The command-line theme wins. `brand` is up to 4 characters in an accent square before the title; it defaults to the title's initials (up to three, small words skipped), and `brand = ""` hides it; `footer` is escaped plain text at the sidebar bottom (after long navigation). Put the HTML outside the source folder.
+The command-line theme wins. `brand` is up to 4 characters in an accent square before the title; it defaults to the title's initials (up to three, small words skipped), and `brand = ""` hides it; `dark = true` opens the site in dark mode instead of following the OS, also where storage is blocked, such as a Pi Roam widget; `footer` is escaped plain text at the sidebar bottom (after long navigation). Put the HTML outside the source folder.
 
 ## Build every site in a repo
 
@@ -110,7 +110,7 @@ Every figure has zoom and fullscreen controls. Focus a figure and press Enter or
 
 - Run the builder and inspect its exit status. It rejects duplicate page addresses, missing images, broken Markdown links and missing heading fragments. It also detects common external resource tags. A failed build leaves the output file unchanged.
 - Open the HTML locally and inspect the first page, a table, a diagram and an image. Check navigation and search. Click images or diagrams for fullscreen; check zoom, Fit/Reset and closing.
-- Confirm the requested theme. The top bar toggles outline, standard/wide width, and light/dark page mode. Diagrams and highlighted code follow the selected mode; images are unchanged. Dark, Wide, Outline and reading position are saved per document title and path when storage permits; with nothing saved, dark follows the OS. URL hashes always win. Storage-blocked viewers still work.
+- Confirm the requested theme. The top bar toggles outline, standard/wide width, and light/dark page mode. Diagrams and highlighted code follow the selected mode; images are unchanged. Dark, Wide, Outline and reading position are saved per document title and path when storage permits; with nothing saved, dark follows the OS, unless `doc.toml` has `dark = true`. URL hashes always win. Inside a frame, such as a Pi Roam widget, links scroll without changing the address. Storage-blocked viewers still work.
 - Keep the Markdown folder as the editable source. Deliver the HTML path and the exact rebuild command.
 - Do not promise SharePoint compatibility: a local sandbox emulation passes, but a real tenant has not been tested. No upload or deployment is part of this workflow.
 

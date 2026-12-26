@@ -1003,7 +1003,7 @@ def build(
 ) -> int:
     src = src.resolve()
     config_file = src / "doc.toml"
-    allowed = "title, subtitle, theme, brand, footer, exclude"
+    allowed = "title, subtitle, theme, brand, footer, exclude, dark"
     try:
         config = (
             tomllib.loads(config_file.read_text("utf-8"))
@@ -1030,6 +1030,9 @@ def build(
     footer = config.get("footer", "")
     if not isinstance(footer, str):
         raise BuildError(f"{config_file}: footer must be plain text")
+    dark = config.get("dark", False)
+    if not isinstance(dark, bool):
+        raise BuildError(f"{config_file}: dark must be true or false")
     theme = theme or config.get("theme", "slate")
     if theme not in {"slate", "indigo", "teal", "graphite"}:
         raise BuildError(
@@ -1049,6 +1052,15 @@ def build(
         "title": escape(title),
         "subtitle": escape(config.get("subtitle", "")),
         "theme": theme,
+        # The attribute, not the script, carries the default: a sandboxed viewer
+        # blocks storage, and the script then stops before it sets a mode.
+        "dark_attr": 'data-mode="dark"' if dark else "",
+        "dark_default": "true"
+        if dark
+        else 'matchMedia("(prefers-color-scheme: dark)").matches',
+        "else_light": " else delete document.documentElement.dataset.mode;"
+        if dark
+        else "",
         "brand": f'<span class="mark" aria-hidden="true">{escape(brand)}</span>'
         if brand
         else "",
