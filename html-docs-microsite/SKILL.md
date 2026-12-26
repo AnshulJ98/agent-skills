@@ -43,6 +43,8 @@ footer = "Internal reference"
 
 The command-line theme wins. `brand` is up to 4 characters in an accent square before the title; it defaults to the title's initials (up to three, small words skipped), and `brand = ""` hides it; `dark = true` opens the site in dark mode instead of following the OS, also where storage is blocked, such as a Pi Roam widget; `footer` is escaped plain text at the sidebar bottom (after long navigation). Put the HTML outside the source folder.
 
+`roam_keys = true` (default off) adds `assets/roam-keys.js`: in a Pi Roam widget it posts Roam's key chords to the surrounding page as `roam-key` messages, for a listener there to run; elsewhere it does nothing.
+
 ## Build every site in a repo
 
 From the repo root, list `<source-folder> <output-file>` pairs in `sites.txt`, one per line, both relative to that root.

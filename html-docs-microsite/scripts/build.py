@@ -1003,7 +1003,7 @@ def build(
 ) -> int:
     src = src.resolve()
     config_file = src / "doc.toml"
-    allowed = "title, subtitle, theme, brand, footer, exclude, dark"
+    allowed = "title, subtitle, theme, brand, footer, exclude, dark, roam_keys"
     try:
         config = (
             tomllib.loads(config_file.read_text("utf-8"))
@@ -1033,6 +1033,9 @@ def build(
     dark = config.get("dark", False)
     if not isinstance(dark, bool):
         raise BuildError(f"{config_file}: dark must be true or false")
+    roam_keys = config.get("roam_keys", False)
+    if not isinstance(roam_keys, bool):
+        raise BuildError(f"{config_file}: roam_keys must be true or false")
     theme = theme or config.get("theme", "slate")
     if theme not in {"slate", "indigo", "teal", "graphite"}:
         raise BuildError(
@@ -1075,6 +1078,9 @@ def build(
             ':root[data-mode="dark"] .highlight'
         ),
         "script": (ASSETS / "app.js").read_text("utf-8"),
+        "roam_keys": f"<script>\n{(ASSETS / 'roam-keys.js').read_text('utf-8')}</script>"
+        if roam_keys
+        else "",
         "nav": site.sidebar(),
         "pages": site.articles(),
     }

@@ -279,6 +279,144 @@ class BuildTest(unittest.TestCase):
         wait = 'addEventListener("message",e=>{t.textContent=JSON.stringify(e.data)});'
         self.assertEqual(self.browser(outer, wait), ["", True])
 
+    def test_slash_opens_search_but_a_chord_with_it_does_not(self) -> None:
+        self.source("start.md", "# Start")
+        _, html, _ = self.render()
+        press = """t.textContent=JSON.stringify([{},{ctrlKey:true},{metaKey:true}].map(mods=>{
+            q.blur();
+            const e=new KeyboardEvent("keydown",{key:"/",bubbles:true,cancelable:true,...mods});
+            document.body.dispatchEvent(e);
+            return [document.activeElement===q,e.defaultPrevented];
+        }));"""
+        self.assertEqual(
+            self.browser(html, press), [[True, True], [False, False], [False, False]]
+        )
+
+    def test_roam_keys_is_off_unless_the_config_says_so(self) -> None:
+        self.source("start.md", "# Start")
+        for config, want in (
+            ("", False),
+            ("roam_keys = false", False),
+            ("roam_keys = true", True),
+        ):
+            with self.subTest(config=config):
+                self.source("doc.toml", config)
+                _, html, _ = self.render()
+                self.assertEqual("roam-key" in html, want)
+        self.source("doc.toml", 'roam_keys = "yes"')
+        with self.assertRaisesRegex(
+            builder.BuildError, "roam_keys must be true or false"
+        ):
+            self.render()
+
+    def test_roam_keys_posts_only_the_known_chords(self) -> None:
+        # A script cannot make a trusted event, so the block's listener is kept and fed plain objects.
+        self.source("start.md", "# Start")
+        self.source("doc.toml", "roam_keys = true")
+        _, html, _ = self.render()
+        chords = [  # (modifiers: Ctrl Meta Alt Shift, code)
+            ("MA", "KeyH"), ("MA", "ArrowLeft"), ("MA", "Digit1"), ("CA", "BracketLeft"), ("CA", "BracketRight"),
+            ("MS", "KeyJ"), ("MS", "BracketLeft"), ("MS", "BracketRight"), ("MS", "KeyD"), ("M", "PageUp"),
+            ("M", "PageDown"), ("M", "Digit1"), ("M", "Digit9"), ("M", "KeyP"), ("M", "KeyK"), ("M", "KeyD"),
+            ("CM", "ArrowUp"), ("CM", "ArrowDown"), ("CM", "ArrowLeft"), ("CM", "ArrowRight"),
+            ("C", "Slash"), ("C", "Backslash"),
+        ]  # fmt: skip
+        outside_fields = [("C", f"Key{k}") for k in "HJKL"]
+        untouched = [
+            ("", "KeyA"), ("", "Slash"), ("S", "KeyA"), ("", "ArrowLeft"), ("M", "KeyC"), ("M", "KeyV"),
+            ("M", "KeyX"), ("M", "KeyZ"), ("MS", "KeyZ"), ("M", "KeyF"), ("M", "KeyA"), ("M", "Digit0"),
+            ("A", "KeyH"), ("CA", "KeyH"), ("C", "KeyC"), ("MA", "MetaLeft"), ("MA", "AltRight"),
+        ]  # fmt: skip
+        cases = [(m, c, f) for m, c in chords for f in ("body", "field")]
+        cases += [
+            (m, c, f)
+            for m, c in outside_fields
+            for f in ("body", "field", "button", "color")
+        ]
+        cases += [(m, c, f) for m, c in untouched for f in ("body", "field")]
+        want = [
+            [m, c, f, posted, posted]
+            for m, c, f in cases
+            for posted in [
+                (m, c) in chords or ((m, c) in outside_fields and f != "field")
+            ]
+        ]
+        # Every one of these would post Cmd+K if the block did not look.
+        ignored = [
+            {"isTrusted": False},
+            {"defaultPrevented": True},
+            {"isComposing": True},
+            {"keyCode": 229},
+        ]
+        capture = """<script>const add = window.addEventListener;
+            window.addEventListener = function (type, fn, o) {
+              if (type === "keydown" && String(fn).includes("roam-key")) window.roam = fn;
+              add.call(this, type, fn, o);
+            };</script>"""
+        # Each call is followed by a marker, so the listener can tell which call posted.
+        probe = f"""<script>addEventListener("load", () => {{
+          const up = window.parent, field = document.getElementById("q");
+          const run = (name, mods, code, at, extra) => {{
+            let prevented = false;
+            const el = {{body: document.body, field, button: document.getElementById("t-mode"),
+              color: Object.assign(document.createElement("input"), {{type: "color"}})}}[at];
+            window.roam({{key: "x", code, ctrlKey: mods.includes("C"), metaKey: mods.includes("M"),
+              altKey: mods.includes("A"), shiftKey: mods.includes("S"), repeat: false, isTrusted: true,
+              defaultPrevented: false, isComposing: false, keyCode: 0, composedPath: () => [el],
+              preventDefault: () => (prevented = true), ...extra}});
+            up.postMessage({{end: name, prevented}}, "*");
+          }};
+          for (const [m, c, at] of {json.dumps(cases)}) run("table", m, c, at);
+          for (const extra of {json.dumps(ignored)}) run("ignored", "M", "KeyK", "body", extra);
+          document.body.dispatchEvent(new KeyboardEvent("keydown", {{code: "KeyK", metaKey: true, bubbles: true}}));
+          up.postMessage({{end: "synthetic", prevented: false}}, "*");
+          up.postMessage({{done: true}}, "*");
+        }})</script>"""
+        collect = """const got = {table: [], ignored: [], synthetic: [], messages: []};
+            let posted = null;
+            addEventListener("message", ({data}) => {
+              if (data.type) posted = data;
+              else if (data.end) {
+                got[data.end].push([posted !== null, data.prevented]);
+                if (posted?.code === "KeyK" && posted.metaKey) got.messages.push(posted);
+                posted = null;
+              } else if (data.done) t.textContent = JSON.stringify(got);
+            });"""
+        inner = self.root / "inner.html"
+        outer = f'<body><iframe sandbox="allow-scripts" src="{inner.as_uri()}"></iframe></body>'
+        message = {
+            "type": "roam-key", "version": 1, "key": "x", "code": "KeyK", "metaKey": True,
+            "altKey": False, "ctrlKey": False, "shiftKey": False, "repeat": False,
+        }  # fmt: skip
+        pi = "<script>window.pi = {}</script>"
+        for name, framed, head in (
+            ("roam", True, pi),
+            ("no pi", True, ""),
+            ("not framed", False, pi),
+        ):
+            with self.subTest(name):
+                page = html.replace("<head>", "<head>" + head + capture, 1)
+                page = page.replace("</body>", probe + "</body>")
+                if framed:
+                    inner.write_text(page, encoding="utf-8")
+                    got = self.browser(outer, collect)
+                else:
+                    got = self.browser(page, collect)
+                if name == "roam":
+                    self.assertEqual(
+                        [
+                            [*case, *result]
+                            for case, result in zip(cases, got["table"], strict=True)
+                        ],
+                        want,
+                    )
+                    self.assertIn(message, got["messages"])
+                else:
+                    self.assertEqual(got["table"], [[False, False]] * len(cases))
+                    self.assertEqual(got["messages"], [])
+                self.assertEqual(got["ignored"], [[False, False]] * len(ignored))
+                self.assertEqual(got["synthetic"], [[False, False]])
+
     def test_dark_must_be_a_boolean(self) -> None:
         self.source("start.md", "# Start")
         self.source("doc.toml", 'dark = "yes"')
