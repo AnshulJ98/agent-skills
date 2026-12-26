@@ -161,6 +161,7 @@
         release();
       });
       button.addEventListener("keydown", (e) => {
+        if (e.ctrlKey || e.metaKey) return;
         const i = panels.indexOf(panel);
         const next = {
           ArrowRight: (i + 1) % panels.length,
@@ -350,7 +351,12 @@
             .join("");
   });
   addEventListener("keydown", (e) => {
-    if (e.key === "/" && document.activeElement !== q) {
+    if (
+      e.key === "/" &&
+      !e.ctrlKey &&
+      !e.metaKey &&
+      document.activeElement !== q
+    ) {
       e.preventDefault();
       if (narrow.matches) setDrawer(true);
       q.focus();
@@ -455,6 +461,7 @@
     trigger?.focus({ preventScroll: true });
   }
   viewer.addEventListener("keydown", (e) => {
+    if (e.ctrlKey || e.metaKey) return;
     if (e.key === "+") full.step(1);
     else if (e.key === "-") full.step(-1);
     else if (e.key === "0") full.reset();
